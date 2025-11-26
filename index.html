@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Darts Scorer & Overlay</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts (Inter & Roboto Mono) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Roboto Mono', monospace; }
+        
+        /* Custom Animations */
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* Hide scrollbar for cleaner TV look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Editable fields styling */
+        [contenteditable="true"] {
+            outline: none;
+            cursor: text;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        [contenteditable="true"]:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-bottom-color: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+        [contenteditable="true"]:focus {
+            background-color: rgba(0, 0, 0, 0.2);
+            border-bottom-color: #10b981;
+            border-radius: 4px;
+        }
+        
+        /* Color Input Styling */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen transition-colors duration-500" id="body-el">
+
+    <!-- App Container -->
+    <div id="app" class="flex flex-col min-h-screen">
+        
+        <!-- Header -->
+        <header id="main-header" class="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-4 sticky top-0 z-40 transition-all duration-300">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-emerald-600 rounded flex items-center justify-center font-bold text-white shadow-lg shadow-emerald-900/50">180</div>
+                <h1 class="font-bold text-lg hidden sm:block">Pro Darts Scorer</h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                
+                <button id="btn-tv-mode" class="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all border border-slate-700 hover:border-slate-600">
+                    <i data-lucide="tv" class="w-4 h-4"></i>
+                    <span>Enter TV mode</span>
+                </button>
+
+                <button id="btn-settings" class="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all border border-slate-700 hover:border-slate-600">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Confirmation Modal -->
+        <div id="confirm-modal" class="fixed inset-0 z-[60] flex items-end justify-center pb-40 p-4 hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-300" id="confirm-panel">
+                <div class="flex items-center gap-3 mb-4 text-red-400">
+                    <div class="p-2 bg-red-900/30 rounded-lg">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">Reset Match?</h3>
+                </div>
+                <p class="text-slate-400 mb-6 text-sm">Current scores and history will be permanently lost. This cannot be undone.</p>
+                <div class="flex justify-end gap-2">
+                    <button id="btn-confirm-cancel" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-medium transition-colors text-sm">Cancel</button>
+                    <button id="btn-confirm-yes" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded font-medium transition-colors text-sm">Yes, Reset Match</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Modal -->
+        <div id="alert-modal" class="fixed inset-0 z-[70] flex items-end justify-center pb-40 p-4 hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-300" id="alert-panel">
+                <div class="flex items-center gap-3 mb-2 text-amber-400">
+                    <i data-lucide="info" class="w-6 h-6"></i>
+                    <h3 class="text-lg font-bold text-white">Notice</h3>
+                </div>
+                <p id="alert-message" class="text-slate-300 mb-6 text-sm">Alert message here.</p>
+                <div class="flex justify-end">
+                    <button id="btn-alert-ok" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium transition-colors text-sm">OK</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal (Detailed) -->
+        <div id="settings-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl overflow-y-auto max-h-[90vh] transform scale-95 transition-transform duration-300" id="settings-panel">
+                <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-white">
+                    <i data-lucide="settings" class="text-emerald-500"></i> Detailed Settings
+                </h3>
+                
+                <div class="space-y-6">
+                    <div class="bg-slate-800 p-4 rounded border border-slate-700">
+                        <label class="block text-xs font-bold text-slate-400 mb-3 uppercase flex items-center gap-2">
+                            <i data-lucide="type" class="w-3 h-3"></i> Overlay Labels
+                        </label>
+                        <div class="space-y-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-500 font-bold mb-1 uppercase">Top Title</label>
+                                <input id="inp-match-title" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white focus:border-emerald-500 outline-none" placeholder="Top Title">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 font-bold mb-1 uppercase">Footer Text</label>
+                                <input id="inp-footer-text" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white focus:border-emerald-500 outline-none" placeholder="Footer Text">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-800 p-4 rounded border border-slate-700">
+                         <label class="block text-xs font-bold text-slate-400 mb-3 uppercase flex items-center gap-2">
+                            <i data-lucide="users" class="w-3 h-3"></i> Player Names
+                        </label>
+                        <div class="space-y-2">
+                            <input id="inp-p1-name" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:border-emerald-500 outline-none" value="Player 1">
+                            <input id="inp-p2-name" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:border-emerald-500 outline-none" value="Player 2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end gap-2">
+                    <button id="btn-close-settings" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-medium transition-colors">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-grow p-4 md:p-6 lg:p-8 max-w-6xl mx-auto w-full flex flex-col gap-8" id="main-content">
+            <!-- Content Injected by JS -->
+        </main>
+
+        <!-- Footer / Credits -->
+        <footer class="p-2 text-center text-[25px] font-mono text-white/25 select-none">
+            Made by Alex "Neon Noodle" Rutenfrans & Kasimier "Kasito" Kars
+        </footer>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- CONSTANTS & STATE ---
+        const CHECKOUTS = {
+            170: "T20 T20 BULL", 167: "T20 T19 BULL", 164: "T20 T18 BULL", 161: "T20 T17 BULL",
+            160: "T20 T20 D20", 158: "T20 T20 D19", 157: "T20 T19 D20", 156: "T20 T20 D18",
+            155: "T20 T19 D19", 154: "T20 T18 D20", 153: "T20 T19 D18", 152: "T20 T20 D16",
+            151: "T20 T17 D20", 150: "T20 T18 D18", 149: "T20 T19 D16", 148: "T20 T16 D20",
+            147: "T20 T17 D18", 146: "T20 T18 D16", 145: "T20 T15 D20", 144: "T20 T20 D12",
+            143: "T20 T17 D16", 142: "T20 T14 D20", 141: "T20 T19 D12", 140: "T20 T16 D16",
+            139: "T20 T13 D20", 138: "T20 T18 D12", 137: "T19 T16 D16", 136: "T20 T20 D8",
+            135: "T20 T17 D12", 134: "T20 T14 D16", 133: "T20 T19 D8", 132: "T20 T16 D12",
+            131: "T20 T13 D16", 130: "T20 T18 D8", 129: "T19 T16 D12", 128: "T18 T14 D16",
+            127: "T20 T17 D8", 126: "T19 T19 D16", 125: "BULL T17 D12", 124: "T20 T16 D8",
+            123: "T19 T16 D9", 122: "T18 T20 D4", 121: "T20 T15 D8", 120: "T20 20 D20",
+            119: "T19 T10 D16", 118: "T20 18 D20", 117: "T20 17 D20", 116: "T20 16 D20",
+            115: "T20 15 D20", 114: "T20 14 D20", 113: "T20 13 D20", 112: "T20 12 D20",
+            111: "T20 19 D16", 110: "T20 10 D20", 109: "T20 17 D16", 108: "T20 16 D16",
+            107: "T19 18 D16", 106: "T20 14 D16", 105: "T20 13 D16", 104: "T18 18 D16",
+            103: "T20 3 D20", 102: "T20 10 D16", 101: "T17 10 D20", 100: "T20 D20",
+            99: "T19 10 D16", 98: "T20 D19", 97: "T19 D20", 96: "T20 D18",
+            95: "T19 D19", 94: "T18 D20", 93: "T19 D18", 92: "T20 D16",
+            91: "T17 D20", 90: "T20 D15", 89: "T19 D16", 88: "T20 D14",
+            87: "T17 D18", 86: "T18 D16", 85: "T15 D20", 84: "T20 D12",
+            83: "T17 D16", 82: "T14 D20", 81: "T19 D12", 80: "T20 D10",
+            79: "T13 D20", 78: "T18 D12", 77: "T19 D10", 76: "T20 D8",
+            75: "T17 D12", 74: "T14 D16", 73: "T19 D8", 72: "T16 D12",
+            71: "T13 D16", 70: "T18 D8", 69: "T15 D12", 68: "T20 D4",
+            67: "T17 D8", 66: "T10 D18", 65: "T19 D4", 64: "T16 D8",
+            63: "T13 D12", 62: "T10 D16", 61: "T15 D8", 60: "20 D20",
+            59: "19 D20", 58: "18 D20", 57: "17 D20", 56: "16 D20",
+            55: "15 D20", 54: "14 D20", 53: "13 D20", 52: "12 D20",
+            51: "19 D16", 50: "10 D20", 49: "17 D16", 48: "16 D16",
+            47: "15 D16", 46: "6 D20", 45: "13 D16", 44: "4 D20",
+            43: "3 D20", 42: "6 D18", 41: "9 D16", 40: "D20",
+            39: "7 D16", 38: "D19", 37: "5 D16", 36: "D18",
+            35: "3 D16", 34: "D17", 33: "1 D16", 32: "D16",
+            31: "15 D8", 30: "D15", 29: "13 D8", 28: "D14",
+            27: "11 D8", 26: "D13", 25: "9 D8", 24: "D12",
+            23: "7 D8", 22: "D11", 21: "5 D8", 20: "D10",
+            19: "3 D8", 18: "D9", 17: "1 D8", 16: "D8",
+            15: "7 D4", 14: "D7", 13: "5 D4", 12: "D6",
+            11: "3 D4", 10: "D5", 9: "1 D4", 8: "D4",
+            7: "3 D2", 6: "D3", 5: "1 D2", 4: "D2",
+            3: "1 D1", 2: "D1",
+        };
+
+        let config = {
+            startingScore: 501,
+            legsPerSet: 3,
+            setsToWin: 2,
+            tvMode: false,
+            activeQuickTab: 'match', // 'match' or 'style'
+            chromaColor: '#00b140',
+            matchTitle: "First to 3 sets",
+            footerText: "Sample Tournament 2024 Semi Final",
+            colors: {
+                headerBg: '#0f0f0f',
+                headerText: '#ffffff',
+                playerBg: '#e2e2e2',
+                playerText: '#000000',
+                scoreBg: '#d60000',
+                scoreText: '#ffffff'
+            }
+        };
+
+        let gameState = {
+            p1Name: "Player 1",
+            p2Name: "Player 2",
+            p1Score: 501,
+            p2Score: 501,
+            p1Legs: 0,
+            p2Legs: 0,
+            p1Sets: 0,
+            p2Sets: 0,
+            currentPlayer: 1, 
+            history: [],
+            lastTurnScore: null,
+            matchWinner: null,
+            bust: false
+        };
+
+        let inputBuffer = "";
+
+        // --- DOM ELEMENTS ---
+        const els = {
+            body: document.getElementById('body-el'),
+            header: document.getElementById('main-header'),
+            mainContent: document.getElementById('main-content'),
+            settingsModal: document.getElementById('settings-modal'),
+            settingsPanel: document.getElementById('settings-panel'),
+            
+            // New Modals
+            confirmModal: document.getElementById('confirm-modal'),
+            confirmPanel: document.getElementById('confirm-panel'),
+            alertModal: document.getElementById('alert-modal'),
+            alertPanel: document.getElementById('alert-panel'),
+            alertMessage: document.getElementById('alert-message'),
+
+            inputs: {
+                startScore: document.getElementById('inp-start-score'), // Used in modal
+                p1Name: document.getElementById('inp-p1-name'),
+                p2Name: document.getElementById('inp-p2-name'),
+                matchTitle: document.getElementById('inp-match-title'),
+                footerText: document.getElementById('inp-footer-text'),
+            }
+        };
+
+        // --- INIT ---
+        function init() {
+            // Setup Settings Inputs (Modal)
+            els.inputs.p1Name.value = gameState.p1Name;
+            els.inputs.p2Name.value = gameState.p2Name;
+            els.inputs.matchTitle.value = config.matchTitle;
+            els.inputs.footerText.value = config.footerText;
+            
+            // Event Listeners
+            document.getElementById('btn-settings').onclick = () => toggleSettings(true);
+            document.getElementById('btn-close-settings').onclick = () => toggleSettings(false);
+            
+            document.getElementById('btn-tv-mode').onclick = toggleTvMode;
+
+            // Confirm Modal Listeners
+            document.getElementById('btn-confirm-cancel').onclick = () => toggleConfirm(false);
+            document.getElementById('btn-confirm-yes').onclick = executeReset;
+
+            // Alert Modal Listeners
+            document.getElementById('btn-alert-ok').onclick = () => toggleAlert(false);
+
+            // Input Listeners
+            els.inputs.p1Name.oninput = (e) => { gameState.p1Name = e.target.value; render(); };
+            els.inputs.p2Name.oninput = (e) => { gameState.p2Name = e.target.value; render(); };
+            els.inputs.matchTitle.oninput = (e) => { config.matchTitle = e.target.value; render(); };
+            els.inputs.footerText.oninput = (e) => { config.footerText = e.target.value; render(); };
+            
+            // Setup Keyboard
+            setupKeyboard();
+
+            render();
+        }
+
+        // --- CORE FUNCTIONS ---
+
+        function setupKeyboard() {
+            document.addEventListener('keydown', (e) => {
+                const isSettingsOpen = !els.settingsModal.classList.contains('hidden');
+                const isConfirmOpen = !els.confirmModal.classList.contains('hidden');
+                const isAlertOpen = !els.alertModal.classList.contains('hidden');
+                
+                if (isSettingsOpen || isConfirmOpen || isAlertOpen) return;
+
+                const isTyping = e.target.tagName === 'INPUT' || 
+                                 e.target.tagName === 'TEXTAREA' || 
+                                 e.target.isContentEditable;
+
+                if (isTyping) return;
+
+                if (e.key >= '0' && e.key <= '9') handleNumClick(e.key);
+                else if (e.key === 'Enter') { e.preventDefault(); handleEnter(); }
+                else if (e.key === 'Backspace') handleBackspace();
+                else if (e.key.toLowerCase() === 'c' || e.key === 'Escape') clearInput();
+                else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    handleUndo();
+                }
+            });
+        }
+
+        function updateConfig(key, value) {
+            if (key === 'startingScore' || key === 'legsPerSet' || key === 'setsToWin') {
+                config[key] = parseInt(value);
+                render();
+            } else if (key.startsWith('color-')) {
+                const colorKey = key.replace('color-', '');
+                config.colors[colorKey] = value;
+                
+                // SMART UPDATE: Only update styles, do not re-render entire app
+                if (colorKey === 'headerBg') updateStyles('.tv-style-header', 'backgroundColor', value);
+                if (colorKey === 'headerText') updateStyles('.tv-style-header', 'color', value);
+                if (colorKey === 'playerBg') updateStyles('.tv-style-player', 'backgroundColor', value);
+                if (colorKey === 'playerText') updateStyles('.tv-style-player', 'color', value);
+                if (colorKey === 'scoreBg') updateStyles('.tv-style-score', 'backgroundColor', value);
+                if (colorKey === 'scoreText') updateStyles('.tv-style-score', 'color', value);
+                
+            } else {
+                config[key] = value.trim();
+                // Sync modal inputs if needed
+                if (key === 'matchTitle') els.inputs.matchTitle.value = config.matchTitle;
+                if (key === 'footerText') els.inputs.footerText.value = config.footerText;
+            }
+        }
+
+        function updateStyles(selector, prop, value) {
+            document.querySelectorAll(selector).forEach(el => el.style[prop] = value);
+        }
+
+        function updatePlayerName(playerNum, value) {
+            const val = value.trim();
+            if (playerNum === 1) {
+                gameState.p1Name = val;
+                els.inputs.p1Name.value = val;
+            } else {
+                gameState.p2Name = val;
+                els.inputs.p2Name.value = val;
+            }
+        }
+
+        function setPlayer(num) {
+            gameState.currentPlayer = num;
+            render();
+        }
+
+        function setQuickTab(tab) {
+            config.activeQuickTab = tab;
+            render();
+        }
+
+        // --- MODAL TOGGLES ---
+
+        function toggleModal(modal, panel, show) {
+            if (show) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    panel.classList.remove('scale-95');
+                }, 10);
+            } else {
+                modal.classList.add('opacity-0');
+                panel.classList.add('scale-95');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleSettings(show) { toggleModal(els.settingsModal, els.settingsPanel, show); }
+        function toggleConfirm(show) { toggleModal(els.confirmModal, els.confirmPanel, show); }
+        function toggleAlert(show, msg = "") {
+            if(show && msg) els.alertMessage.innerText = msg;
+            toggleModal(els.alertModal, els.alertPanel, show);
+        }
+
+        // --- DISPLAY MODES ---
+
+        function setChroma(color) {
+            config.chromaColor = color;
+            if (config.tvMode) els.body.style.backgroundColor = color;
+            render();
+        }
+
+        function toggleTvMode() {
+            config.tvMode = !config.tvMode;
+            const btn = document.getElementById('btn-tv-mode');
+            
+            if (config.tvMode) {
+                els.body.style.backgroundColor = config.chromaColor;
+                els.body.classList.remove('bg-slate-950');
+                els.header.classList.add('bg-slate-900/90', 'border-slate-700', 'text-white');
+                els.header.classList.remove('bg-slate-900/50', 'border-slate-800');
+                btn.classList.add('bg-red-500', 'text-white', 'border-red-600', 'hover:bg-red-600');
+                btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                btn.innerHTML = `<i data-lucide="monitor-off" class="w-4 h-4"></i><span>Exit TV mode</span>`;
+            } else {
+                els.body.style.backgroundColor = '';
+                els.body.classList.add('bg-slate-950');
+                els.header.classList.remove('bg-slate-900/90', 'border-slate-700', 'text-white');
+                els.header.classList.add('bg-slate-900/50', 'border-slate-800');
+                btn.classList.remove('bg-red-500', 'text-white', 'border-red-600', 'hover:bg-red-600');
+                btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                btn.innerHTML = `<i data-lucide="tv" class="w-4 h-4"></i><span>Enter TV mode</span>`;
+            }
+            lucide.createIcons();
+            render();
+        }
+
+        function getCheckout(score) {
+            if (score > 170 || score < 2) return null;
+            return CHECKOUTS[score] || null;
+        }
+
+        // --- RENDER LOGIC ---
+
+        function render() {
+            els.mainContent.innerHTML = '';
+
+            if (config.tvMode) {
+                renderTvOverlay();
+                renderOperatorConsole();
+            } else {
+                renderStandardView();
+            }
+            lucide.createIcons();
+        }
+
+        function renderTvOverlay() {
+            const showSets = config.setsToWin > 1;
+            const showLegs = config.legsPerSet > 0;
+
+            // UPDATED: Added targeting classes tv-style-*
+            const headerStyle = `background-color: ${config.colors.headerBg}; color: ${config.colors.headerText};`;
+            const playerStyle = `background-color: ${config.colors.playerBg}; color: ${config.colors.playerText};`;
+            const scoreStyle = `background-color: ${config.colors.scoreBg}; color: ${config.colors.scoreText};`;
+
+            let checkoutHTML = '';
+            const p1Check = getCheckout(gameState.p1Score);
+            const p2Check = getCheckout(gameState.p2Score);
+            if ((gameState.currentPlayer === 1 && p1Check) || (gameState.currentPlayer === 2 && p2Check)) {
+                const hint = gameState.currentPlayer === 1 ? p1Check : p2Check;
+                checkoutHTML = `
+                    <div class="bg-black/80 text-white text-center text-lg py-1 font-mono backdrop-blur-sm animate-in fade-in slide-in-from-top-2 font-bold border-t border-white/10">
+                        Checkout: <span class="text-yellow-400">${hint}</span>
+                    </div>
+                `;
+            }
+
+            const p1Active = gameState.currentPlayer === 1 && !gameState.matchWinner ? 
+                `<div class="w-6 h-6 rounded-full bg-green-600 shadow-[0_0_10px_rgba(22,163,74,0.8)] border-2 border-white/50 animate-pulse-ring ml-3"></div>` : '';
+            
+            const p2Active = gameState.currentPlayer === 2 && !gameState.matchWinner ? 
+                `<div class="w-6 h-6 rounded-full bg-green-600 shadow-[0_0_10px_rgba(22,163,74,0.8)] border-2 border-white/50 animate-pulse-ring ml-3"></div>` : '';
+
+            // Grid Template Configuration
+            let gridCols = 'grid-cols-[1fr_8rem]'; 
+            if (showSets && showLegs) gridCols = 'grid-cols-[1fr_5rem_5rem_8rem]';
+            else if (showSets) gridCols = 'grid-cols-[1fr_5rem_8rem]';
+            else if (showLegs) gridCols = 'grid-cols-[1fr_5rem_8rem]';
+
+            const html = `
+                <div class="flex-none w-full max-w-3xl mx-auto shadow-2xl rounded-xl overflow-hidden border border-black/50 select-none font-sans relative mb-1 transition-all">
+                    <!-- Top Bar -->
+                    <div class="tv-style-header grid ${gridCols} items-center py-2 font-bold shadow-md relative z-10 text-lg uppercase tracking-wider" style="${headerStyle}">
+                        <div class="pl-5 truncate" contenteditable="true" onblur="updateConfig('matchTitle', this.innerText)">${config.matchTitle}</div>
+                        ${showSets ? '<div class="text-center">Sets</div>' : ''}
+                        ${showLegs ? '<div class="text-center">Legs</div>' : ''}
+                        <div></div>
+                    </div>
+
+                    <!-- Player 1 -->
+                    <div class="grid ${gridCols} border-b border-black/10">
+                        <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
+                            <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(1, this.innerText)">${gameState.p1Name}</span>
+                            ${p1Active}
+                        </div>
+                        ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Sets}</div>` : ''}
+                        ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Legs}</div>` : ''}
+                        <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p1Score}</div>
+                    </div>
+
+                    <!-- Player 2 -->
+                    <div class="grid ${gridCols}">
+                        <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
+                            <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(2, this.innerText)">${gameState.p2Name}</span>
+                            ${p2Active}
+                        </div>
+                        ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Sets}</div>` : ''}
+                        ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Legs}</div>` : ''}
+                        <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p2Score}</div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="tv-style-header px-5 py-2 text-center text-sm font-bold tracking-widest uppercase shadow-inner opacity-90 outline-none" style="${headerStyle}" contenteditable="true" onblur="updateConfig('footerText', this.innerText)">
+                        ${config.footerText}
+                    </div>
+
+                    ${checkoutHTML}
+                </div>
+            `;
+            els.mainContent.innerHTML += html;
+        }
+
+        function renderOperatorConsole() {
+            const html = `
+                <div class="max-w-3xl mx-auto w-full mt-2">
+                    ${getKeypadHTML()}
+                </div>
+            `;
+            els.mainContent.innerHTML += html;
+        }
+
+        function renderStandardView() {
+            let notif = '';
+            if (gameState.bust) {
+                notif = `<div class="flex items-center gap-2 text-red-500 font-bold text-2xl animate-pulse"><span class="text-4xl">💥</span> BUST!</div>`;
+            } else if (gameState.matchWinner) {
+                notif = `<div class="flex items-center gap-2 text-yellow-400 font-bold text-2xl animate-bounce"><i data-lucide="trophy"></i> ${gameState.matchWinner === 1 ? gameState.p1Name : gameState.p2Name} Wins!</div>`;
+            } else if (gameState.lastTurnScore !== null) {
+                notif = `<div class="text-slate-500 font-mono">Last Throw: <span class="text-slate-300 font-bold">${gameState.lastTurnScore}</span></div>`;
+            }
+
+            const html = `
+                <div class="flex flex-col h-full gap-2 max-w-6xl mx-auto w-full">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 flex-1 min-h-0">
+                        ${getPlayerCardHTML(1)}
+                        ${getPlayerCardHTML(2)}
+                    </div>
+                    <div class="min-h-[2rem] flex items-center justify-center py-1">${notif}</div>
+                    <div class="flex-none">
+                        ${getKeypadHTML()}
+                    </div>
+                </div>
+            `;
+            els.mainContent.innerHTML = html;
+        }
+
+        function getPlayerCardHTML(playerNum) {
+            const isP1 = playerNum === 1;
+            const name = isP1 ? gameState.p1Name : gameState.p2Name;
+            const score = isP1 ? gameState.p1Score : gameState.p2Score;
+            const legs = isP1 ? gameState.p1Legs : gameState.p2Legs;
+            const sets = isP1 ? gameState.p1Sets : gameState.p2Sets;
+            const isActive = gameState.currentPlayer === playerNum && !gameState.matchWinner;
+            const isWinner = gameState.matchWinner === playerNum;
+            const checkout = isActive ? getCheckout(score) : null;
+
+            const activeClass = isActive ? 'bg-slate-800 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.3)]' : 'bg-slate-900 border-slate-700 opacity-90';
+            const winnerClass = isWinner ? 'bg-emerald-900/50 border-emerald-400' : '';
+            const scoreColor = (score <= 170 && isActive) ? 'text-emerald-400' : 'text-white';
+
+            let legDots = '';
+            for(let i=0; i<config.legsPerSet; i++) {
+                legDots += `<div class="w-3 h-3 rounded-full ${i < legs ? 'bg-emerald-500' : 'bg-slate-700'}"></div>`;
+            }
+
+            return `
+                <div class="relative flex flex-col items-center justify-between p-2 rounded-xl transition-all duration-300 border-2 overflow-hidden ${activeClass} ${winnerClass}">
+                    
+                    <h2 class="text-xl md:text-3xl font-bold uppercase tracking-wider mb-1 ${isActive ? 'text-white' : 'text-slate-400'} outline-none" contenteditable="true" onblur="updatePlayerName(${playerNum}, this.innerText)">
+                        ${name} ${isWinner ? '<i data-lucide="trophy" class="inline w-6 h-6 text-yellow-400 ml-2"></i>' : ''}
+                    </h2>
+
+                    <div class="text-6xl md:text-8xl font-mono font-bold tracking-tighter my-1 ${scoreColor}">${score}</div>
+
+                    <div class="h-8 md:h-10 w-full flex items-center justify-center">
+                        ${checkout ? `
+                            <div class="bg-emerald-900/80 px-4 py-1 rounded text-emerald-300 font-mono text-sm md:text-base border border-emerald-700/50">
+                                Checkout: <span class="font-bold text-white ml-1">${checkout}</span>
+                            </div>` 
+                        : '<div class="text-transparent text-sm">-</div>'}
+                    </div>
+
+                    <div class="w-full grid grid-cols-2 gap-2 mt-1">
+                        <div class="bg-slate-950/50 px-2 pt-1 pb-2 rounded text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block font-bold tracking-wider">Sets</span>
+                            <span class="text-2xl font-bold text-white leading-none">${sets}</span>
+                        </div>
+                        <div class="bg-slate-950/50 px-2 pt-1 pb-2 rounded text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block font-bold tracking-wider">Legs</span>
+                            <div class="flex justify-center items-center gap-1 mt-1 h-6">${legDots}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getKeypadHTML() {
+            const bgClass = config.tvMode ? 'bg-slate-800 border-slate-600' : 'bg-slate-900 border-slate-800';
+            const btnBg = config.tvMode ? 'bg-slate-700 hover:bg-slate-600' : 'bg-slate-800 hover:bg-slate-750';
+            const inputBg = 'bg-slate-950 border-slate-700';
+            
+            // Tabs for Quick Settings
+            const isMatchTab = config.activeQuickTab === 'match';
+            const activeTabClass = "text-emerald-400 border-b-2 border-emerald-500 bg-slate-800/50";
+            const inactiveTabClass = "text-slate-500 hover:text-slate-300 hover:bg-slate-800/30";
+
+            const chromaColors = ['#00b140', '#0047bb', '#ff00ff', '#1e1e1e'];
+            
+            return `
+                <div class="flex flex-col md:flex-row gap-4 items-end md:items-stretch h-auto md:h-64">
+                    <!-- Left: Current Throw -->
+                    <div class="w-full md:w-1/4 rounded-xl p-4 flex flex-col justify-between border ${bgClass}">
+                        <div class="text-slate-400 text-xs md:text-sm uppercase tracking-widest font-semibold mb-2">Throw</div>
+                        <div class="text-5xl md:text-6xl font-mono font-bold text-right tracking-widest border-b-2 border-slate-700 pb-2 ${inputBuffer ? 'text-white' : 'text-slate-700'}">
+                            ${inputBuffer || "0"}
+                        </div>
+                        <div class="flex gap-2 mt-4">
+                            <button onclick="handleUndo()" ${gameState.history.length === 0 ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-2 md:py-3 transition-colors text-slate-300">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="clearInput()" ${!inputBuffer ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-2 md:py-3 transition-colors text-red-300">
+                                <i data-lucide="eraser" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Middle: Keypad -->
+                    <div class="w-full md:w-1/2 rounded-xl p-2 md:p-4 grid grid-cols-3 gap-2 border shadow-xl ${bgClass}">
+                        ${[1,2,3,4,5,6,7,8,9].map(n => 
+                            `<button onclick="handleNumClick('${n}')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">${n}</button>`
+                        ).join('')}
+                        <button onclick="handleNumClick('0')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">0</button>
+                        <button onclick="handleBackspace()" class="${btnBg} text-amber-500/80 rounded-lg flex items-center justify-center shadow-lg shadow-black/20"><i data-lucide="chevron-left" class="w-8 h-8"></i></button>
+                        <button onclick="handleEnter()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 text-white text-2xl md:text-3xl font-bold rounded-lg flex items-center justify-center shadow-lg shadow-emerald-900/20 col-span-1">ENTER</button>
+                    </div>
+
+                    <!-- Right: Quick Settings (Tabbed) -->
+                    <div class="w-full md:w-1/4 rounded-xl flex flex-col justify-between border ${bgClass} overflow-hidden relative">
+                        <!-- Tabs -->
+                        <div class="flex border-b border-slate-700/50 text-xs font-bold uppercase tracking-wider">
+                            <button onclick="setQuickTab('match')" class="flex-1 py-2 text-center transition-colors ${isMatchTab ? activeTabClass : inactiveTabClass}">Match</button>
+                            <button onclick="setQuickTab('style')" class="flex-1 py-2 text-center transition-colors ${!isMatchTab ? activeTabClass : inactiveTabClass}">Style</button>
+                        </div>
+
+                        <div class="p-2 flex-1 flex flex-col gap-2 text-xs overflow-y-auto no-scrollbar">
+                            ${isMatchTab ? `
+                                <!-- MATCH TAB CONTENT -->
+                                <div>
+                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Start Score</label>
+                                    <select onchange="updateConfig('startingScore', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                        <option value="301" ${config.startingScore === 301 ? 'selected' : ''}>301</option>
+                                        <option value="501" ${config.startingScore === 501 ? 'selected' : ''}>501</option>
+                                        <option value="701" ${config.startingScore === 701 ? 'selected' : ''}>701</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Legs</label>
+                                        <input type="number" min="0" value="${config.legsPerSet}" onchange="updateConfig('legsPerSet', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                    </div>
+                                    <div>
+                                        <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Sets</label>
+                                        <input type="number" min="1" value="${config.setsToWin}" onchange="updateConfig('setsToWin', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Starting Player</label>
+                                    <div class="flex items-center gap-2">
+                                        <label class="flex-1 cursor-pointer">
+                                            <input type="radio" name="startPlayer" class="peer sr-only" onchange="setPlayer(1)" ${gameState.currentPlayer === 1 ? 'checked' : ''}>
+                                            <div class="w-full text-center p-1 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P1</div>
+                                        </label>
+                                        <label class="flex-1 cursor-pointer">
+                                            <input type="radio" name="startPlayer" class="peer sr-only" onchange="setPlayer(2)" ${gameState.currentPlayer === 2 ? 'checked' : ''}>
+                                            <div class="w-full text-center p-1 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P2</div>
+                                        </label>
+                                    </div>
+                                </div>
+                            ` : `
+                                <!-- STYLE TAB CONTENT -->
+                                <div>
+                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Chroma Key</label>
+                                    <div class="flex gap-1">
+                                        ${chromaColors.map(c => `
+                                            <button onclick="setChroma('${c}')" class="w-6 h-6 rounded border border-white/20 shadow-sm hover:scale-110 transition-transform" style="background-color: ${c}"></button>
+                                        `).join('')}
+                                        <button onclick="setChroma('')" class="w-6 h-6 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white" title="Reset"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Theme Colors</label>
+                                    <div class="grid grid-cols-3 gap-1">
+                                        <div class="flex flex-col gap-1">
+                                            <span class="text-[8px] text-slate-600 uppercase text-center">Head</span>
+                                            <input type="color" oninput="updateConfig('color-headerBg', this.value)" value="${config.colors.headerBg}" class="h-5 w-full rounded cursor-pointer">
+                                            <input type="color" oninput="updateConfig('color-headerText', this.value)" value="${config.colors.headerText}" class="h-5 w-full rounded cursor-pointer">
+                                        </div>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="text-[8px] text-slate-600 uppercase text-center">Payer</span>
+                                            <input type="color" oninput="updateConfig('color-playerBg', this.value)" value="${config.colors.playerBg}" class="h-5 w-full rounded cursor-pointer">
+                                            <input type="color" oninput="updateConfig('color-playerText', this.value)" value="${config.colors.playerText}" class="h-5 w-full rounded cursor-pointer">
+                                        </div>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="text-[8px] text-slate-600 uppercase text-center">Score</span>
+                                            <input type="color" oninput="updateConfig('color-scoreBg', this.value)" value="${config.colors.scoreBg}" class="h-5 w-full rounded cursor-pointer">
+                                            <input type="color" oninput="updateConfig('color-scoreText', this.value)" value="${config.colors.scoreText}" class="h-5 w-full rounded cursor-pointer">
+                                        </div>
+                                    </div>
+                                </div>
+                            `}
+                        </div>
+
+                        <div class="p-2 pt-0 border-t border-slate-800/50 mt-auto">
+                            <button onclick="resetMatch()" class="w-full bg-red-900/30 hover:bg-red-900/50 text-red-300 border border-red-900/50 rounded py-2 font-bold transition-colors flex items-center justify-center gap-2 text-xs">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Reset Match
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GAMEPLAY LOGIC ---
+
+        function handleNumClick(num) {
+            if (gameState.matchWinner) return;
+            if (inputBuffer.length >= 3) return;
+            
+            const newVal = parseInt(inputBuffer + num);
+            if (newVal > 180) return;
+            
+            inputBuffer += num;
+            render();
+        }
+
+        function handleBackspace() {
+            inputBuffer = inputBuffer.slice(0, -1);
+            render();
+        }
+
+        function clearInput() {
+            inputBuffer = "";
+            render();
+        }
+
+        function handleEnter() {
+            if (!inputBuffer) return;
+            const scoreThrown = parseInt(inputBuffer);
+            if (isNaN(scoreThrown)) return;
+            if (scoreThrown > 180) {
+                toggleAlert(true, "Score cannot exceed 180");
+                inputBuffer = "";
+                render();
+                return;
+            }
+
+            // Save history
+            const previousState = JSON.parse(JSON.stringify(gameState));
+            
+            // Logic
+            const isP1 = gameState.currentPlayer === 1;
+            const currentScore = isP1 ? gameState.p1Score : gameState.p2Score;
+            const newScore = currentScore - scoreThrown;
+
+            gameState.bust = false;
+            gameState.lastTurnScore = scoreThrown;
+
+            if (newScore < 0 || newScore === 1) {
+                // BUST
+                gameState.bust = true;
+                gameState.currentPlayer = isP1 ? 2 : 1;
+            } else if (newScore === 0) {
+                // LEG WON
+                if (isP1) gameState.p1Legs++; else gameState.p2Legs++;
+                
+                // Reset scores
+                gameState.p1Score = config.startingScore;
+                gameState.p2Score = config.startingScore;
+
+                // Check Set
+                if (isP1 && gameState.p1Legs >= config.legsPerSet) {
+                    gameState.p1Sets++;
+                    gameState.p1Legs = 0;
+                    gameState.p2Legs = 0;
+                } else if (!isP1 && gameState.p2Legs >= config.legsPerSet) {
+                    gameState.p2Sets++;
+                    gameState.p1Legs = 0;
+                    gameState.p2Legs = 0;
+                }
+
+                // Check Match
+                if (gameState.p1Sets >= config.setsToWin) gameState.matchWinner = 1;
+                else if (gameState.p2Sets >= config.setsToWin) gameState.matchWinner = 2;
+
+                gameState.currentPlayer = isP1 ? 2 : 1; 
+            } else {
+                // Normal
+                if (isP1) gameState.p1Score = newScore;
+                else gameState.p2Score = newScore;
+                gameState.currentPlayer = isP1 ? 2 : 1;
+            }
+
+            gameState.history.push(previousState);
+            inputBuffer = "";
+            render();
+        }
+
+        function handleUndo() {
+            if (gameState.history.length === 0) return;
+            const prev = gameState.history.pop();
+            // Restore state but keep history reference correct (since we just popped)
+            const hist = gameState.history; 
+            gameState = prev;
+            gameState.history = hist;
+            render();
+        }
+
+        function resetMatch() { toggleConfirm(true); }
+
+        function executeReset() {
+            toggleConfirm(false);
+            toggleSettings(false);
+            gameState = {
+                p1Name: gameState.p1Name,
+                p2Name: gameState.p2Name,
+                p1Score: config.startingScore,
+                p2Score: config.startingScore,
+                p1Legs: 0, p2Legs: 0, p1Sets: 0, p2Sets: 0,
+                currentPlayer: 1,
+                history: [],
+                lastTurnScore: null,
+                matchWinner: null,
+                bust: false
+            };
+            inputBuffer = "";
+            render();
+        }
+
+        // Start App
+        init();
+
+    </script>
+</body>
+</html>
