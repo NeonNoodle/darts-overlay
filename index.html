@@ -70,34 +70,15 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen transition-colors duration-500" id="body-el">
+<body class="text-white min-h-screen transition-colors duration-500" id="body-el" style="background-color: #00b140;">
 
     <!-- App Container -->
     <div id="app" class="flex flex-col min-h-screen">
         
-        <!-- Header -->
-        <header id="main-header" class="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-4 sticky top-0 z-40 transition-all duration-300">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 bg-emerald-600 rounded flex items-center justify-center font-bold text-white shadow-lg shadow-emerald-900/50">180</div>
-                <h1 class="font-bold text-lg hidden sm:block">Pro Darts Scorer</h1>
-            </div>
-            
-            <div class="flex items-center gap-4">
-                
-                <button id="btn-tv-mode" class="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all border border-slate-700 hover:border-slate-600">
-                    <i data-lucide="tv" class="w-4 h-4"></i>
-                    <span>Enter TV mode</span>
-                </button>
+        <!-- Header Removed -->
 
-                <button id="btn-settings" class="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all border border-slate-700 hover:border-slate-600">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                    <span>Settings</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Confirmation Modal -->
-        <div id="confirm-modal" class="fixed inset-0 z-[60] flex items-end justify-center pb-40 p-4 hidden opacity-0 transition-opacity duration-300">
+        <!-- Confirmation Modal (Moved down to align with controls) -->
+        <div id="confirm-modal" class="fixed inset-0 z-[60] flex items-end justify-center pb-48 p-4 hidden opacity-0 transition-opacity duration-300">
             <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-300" id="confirm-panel">
                 <div class="flex items-center gap-3 mb-4 text-red-400">
                     <div class="p-2 bg-red-900/30 rounded-lg">
@@ -113,8 +94,8 @@
             </div>
         </div>
 
-        <!-- Alert Modal -->
-        <div id="alert-modal" class="fixed inset-0 z-[70] flex items-end justify-center pb-40 p-4 hidden opacity-0 transition-opacity duration-300">
+        <!-- Alert Modal (Moved down) -->
+        <div id="alert-modal" class="fixed inset-0 z-[70] flex items-end justify-center pb-24 p-4 hidden opacity-0 transition-opacity duration-300">
             <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-300" id="alert-panel">
                 <div class="flex items-center gap-3 mb-2 text-amber-400">
                     <i data-lucide="info" class="w-6 h-6"></i>
@@ -127,41 +108,9 @@
             </div>
         </div>
 
-        <!-- Settings Modal (Detailed) -->
+        <!-- Settings Modal -->
         <div id="settings-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
             <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl overflow-y-auto max-h-[90vh] transform scale-95 transition-transform duration-300" id="settings-panel">
-                <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-white">
-                    <i data-lucide="settings" class="text-emerald-500"></i> Detailed Settings
-                </h3>
-                
-                <div class="space-y-6">
-                    <div class="bg-slate-800 p-4 rounded border border-slate-700">
-                        <label class="block text-xs font-bold text-slate-400 mb-3 uppercase flex items-center gap-2">
-                            <i data-lucide="type" class="w-3 h-3"></i> Overlay Labels
-                        </label>
-                        <div class="space-y-2">
-                            <div>
-                                <label class="block text-[10px] text-slate-500 font-bold mb-1 uppercase">Top Title</label>
-                                <input id="inp-match-title" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white focus:border-emerald-500 outline-none" placeholder="Top Title">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] text-slate-500 font-bold mb-1 uppercase">Footer Text</label>
-                                <input id="inp-footer-text" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white focus:border-emerald-500 outline-none" placeholder="Footer Text">
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-slate-800 p-4 rounded border border-slate-700">
-                         <label class="block text-xs font-bold text-slate-400 mb-3 uppercase flex items-center gap-2">
-                            <i data-lucide="users" class="w-3 h-3"></i> Player Names
-                        </label>
-                        <div class="space-y-2">
-                            <input id="inp-p1-name" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:border-emerald-500 outline-none" value="Player 1">
-                            <input id="inp-p2-name" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:border-emerald-500 outline-none" value="Player 2">
-                        </div>
-                    </div>
-                </div>
-
                 <div class="mt-8 flex justify-end gap-2">
                     <button id="btn-close-settings" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-medium transition-colors">Close</button>
                 </div>
@@ -231,7 +180,7 @@
             startingScore: 501,
             legsPerSet: 3,
             setsToWin: 2,
-            tvMode: false,
+            tvMode: true,
             activeQuickTab: 'match', // 'match' or 'style'
             chromaColor: '#00b140',
             matchTitle: "First to 3 sets",
@@ -267,7 +216,7 @@
         // --- DOM ELEMENTS ---
         const els = {
             body: document.getElementById('body-el'),
-            header: document.getElementById('main-header'),
+            // header element removed
             mainContent: document.getElementById('main-content'),
             settingsModal: document.getElementById('settings-modal'),
             settingsPanel: document.getElementById('settings-panel'),
@@ -278,30 +227,16 @@
             alertModal: document.getElementById('alert-modal'),
             alertPanel: document.getElementById('alert-panel'),
             alertMessage: document.getElementById('alert-message'),
-
-            inputs: {
-                startScore: document.getElementById('inp-start-score'), // Used in modal
-                p1Name: document.getElementById('inp-p1-name'),
-                p2Name: document.getElementById('inp-p2-name'),
-                matchTitle: document.getElementById('inp-match-title'),
-                footerText: document.getElementById('inp-footer-text'),
-            }
+            // Removed deleted input references
         };
 
         // --- INIT ---
         function init() {
-            // Setup Settings Inputs (Modal)
-            els.inputs.p1Name.value = gameState.p1Name;
-            els.inputs.p2Name.value = gameState.p2Name;
-            els.inputs.matchTitle.value = config.matchTitle;
-            els.inputs.footerText.value = config.footerText;
+            // Removed initialization of deleted input elements
             
             // Event Listeners
-            document.getElementById('btn-settings').onclick = () => toggleSettings(true);
             document.getElementById('btn-close-settings').onclick = () => toggleSettings(false);
             
-            document.getElementById('btn-tv-mode').onclick = toggleTvMode;
-
             // Confirm Modal Listeners
             document.getElementById('btn-confirm-cancel').onclick = () => toggleConfirm(false);
             document.getElementById('btn-confirm-yes').onclick = executeReset;
@@ -309,14 +244,11 @@
             // Alert Modal Listeners
             document.getElementById('btn-alert-ok').onclick = () => toggleAlert(false);
 
-            // Input Listeners
-            els.inputs.p1Name.oninput = (e) => { gameState.p1Name = e.target.value; render(); };
-            els.inputs.p2Name.oninput = (e) => { gameState.p2Name = e.target.value; render(); };
-            els.inputs.matchTitle.oninput = (e) => { config.matchTitle = e.target.value; render(); };
-            els.inputs.footerText.oninput = (e) => { config.footerText = e.target.value; render(); };
-            
             // Setup Keyboard
             setupKeyboard();
+
+            // Ensure background is set immediately
+            setChroma(config.chromaColor);
 
             render();
         }
@@ -366,9 +298,7 @@
                 
             } else {
                 config[key] = value.trim();
-                // Sync modal inputs if needed
-                if (key === 'matchTitle') els.inputs.matchTitle.value = config.matchTitle;
-                if (key === 'footerText') els.inputs.footerText.value = config.footerText;
+                // Modal inputs are gone, no sync needed
             }
         }
 
@@ -380,10 +310,8 @@
             const val = value.trim();
             if (playerNum === 1) {
                 gameState.p1Name = val;
-                els.inputs.p1Name.value = val;
             } else {
                 gameState.p2Name = val;
-                els.inputs.p2Name.value = val;
             }
         }
 
@@ -424,32 +352,23 @@
 
         function setChroma(color) {
             config.chromaColor = color;
-            if (config.tvMode) els.body.style.backgroundColor = color;
-            render();
+            els.body.style.backgroundColor = color;
+            
+            // Update the picker input value without re-rendering
+            const picker = document.getElementById('chroma-picker-input');
+            if (picker) picker.value = color;
         }
 
         function toggleTvMode() {
             config.tvMode = !config.tvMode;
-            const btn = document.getElementById('btn-tv-mode');
             
             if (config.tvMode) {
-                els.body.style.backgroundColor = config.chromaColor;
                 els.body.classList.remove('bg-slate-950');
-                els.header.classList.add('bg-slate-900/90', 'border-slate-700', 'text-white');
-                els.header.classList.remove('bg-slate-900/50', 'border-slate-800');
-                btn.classList.add('bg-red-500', 'text-white', 'border-red-600', 'hover:bg-red-600');
-                btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                btn.innerHTML = `<i data-lucide="monitor-off" class="w-4 h-4"></i><span>Exit TV mode</span>`;
+                els.body.style.backgroundColor = config.chromaColor;
             } else {
                 els.body.style.backgroundColor = '';
                 els.body.classList.add('bg-slate-950');
-                els.header.classList.remove('bg-slate-900/90', 'border-slate-700', 'text-white');
-                els.header.classList.add('bg-slate-900/50', 'border-slate-800');
-                btn.classList.remove('bg-red-500', 'text-white', 'border-red-600', 'hover:bg-red-600');
-                btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                btn.innerHTML = `<i data-lucide="tv" class="w-4 h-4"></i><span>Enter TV mode</span>`;
             }
-            lucide.createIcons();
             render();
         }
 
@@ -462,13 +381,8 @@
 
         function render() {
             els.mainContent.innerHTML = '';
-
-            if (config.tvMode) {
-                renderTvOverlay();
-                renderOperatorConsole();
-            } else {
-                renderStandardView();
-            }
+            renderTvOverlay();
+            renderOperatorConsole();
             lucide.createIcons();
         }
 
@@ -550,142 +464,71 @@
 
         function renderOperatorConsole() {
             const html = `
-                <div class="max-w-3xl mx-auto w-full mt-2">
+                <div class="max-w-3xl mx-auto w-full flex-grow flex flex-col justify-center">
                     ${getKeypadHTML()}
                 </div>
             `;
             els.mainContent.innerHTML += html;
         }
 
-        function renderStandardView() {
-            let notif = '';
-            if (gameState.bust) {
-                notif = `<div class="flex items-center gap-2 text-red-500 font-bold text-2xl animate-pulse"><span class="text-4xl">💥</span> BUST!</div>`;
-            } else if (gameState.matchWinner) {
-                notif = `<div class="flex items-center gap-2 text-yellow-400 font-bold text-2xl animate-bounce"><i data-lucide="trophy"></i> ${gameState.matchWinner === 1 ? gameState.p1Name : gameState.p2Name} Wins!</div>`;
-            } else if (gameState.lastTurnScore !== null) {
-                notif = `<div class="text-slate-500 font-mono">Last Throw: <span class="text-slate-300 font-bold">${gameState.lastTurnScore}</span></div>`;
-            }
-
-            const html = `
-                <div class="flex flex-col h-full gap-2 max-w-6xl mx-auto w-full">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 flex-1 min-h-0">
-                        ${getPlayerCardHTML(1)}
-                        ${getPlayerCardHTML(2)}
-                    </div>
-                    <div class="min-h-[2rem] flex items-center justify-center py-1">${notif}</div>
-                    <div class="flex-none">
-                        ${getKeypadHTML()}
-                    </div>
-                </div>
-            `;
-            els.mainContent.innerHTML = html;
-        }
-
-        function getPlayerCardHTML(playerNum) {
-            const isP1 = playerNum === 1;
-            const name = isP1 ? gameState.p1Name : gameState.p2Name;
-            const score = isP1 ? gameState.p1Score : gameState.p2Score;
-            const legs = isP1 ? gameState.p1Legs : gameState.p2Legs;
-            const sets = isP1 ? gameState.p1Sets : gameState.p2Sets;
-            const isActive = gameState.currentPlayer === playerNum && !gameState.matchWinner;
-            const isWinner = gameState.matchWinner === playerNum;
-            const checkout = isActive ? getCheckout(score) : null;
-
-            const activeClass = isActive ? 'bg-slate-800 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.3)]' : 'bg-slate-900 border-slate-700 opacity-90';
-            const winnerClass = isWinner ? 'bg-emerald-900/50 border-emerald-400' : '';
-            const scoreColor = (score <= 170 && isActive) ? 'text-emerald-400' : 'text-white';
-
-            let legDots = '';
-            for(let i=0; i<config.legsPerSet; i++) {
-                legDots += `<div class="w-3 h-3 rounded-full ${i < legs ? 'bg-emerald-500' : 'bg-slate-700'}"></div>`;
-            }
-
-            return `
-                <div class="relative flex flex-col items-center justify-between p-2 rounded-xl transition-all duration-300 border-2 overflow-hidden ${activeClass} ${winnerClass}">
-                    
-                    <h2 class="text-xl md:text-3xl font-bold uppercase tracking-wider mb-1 ${isActive ? 'text-white' : 'text-slate-400'} outline-none" contenteditable="true" onblur="updatePlayerName(${playerNum}, this.innerText)">
-                        ${name} ${isWinner ? '<i data-lucide="trophy" class="inline w-6 h-6 text-yellow-400 ml-2"></i>' : ''}
-                    </h2>
-
-                    <div class="text-6xl md:text-8xl font-mono font-bold tracking-tighter my-1 ${scoreColor}">${score}</div>
-
-                    <div class="h-8 md:h-10 w-full flex items-center justify-center">
-                        ${checkout ? `
-                            <div class="bg-emerald-900/80 px-4 py-1 rounded text-emerald-300 font-mono text-sm md:text-base border border-emerald-700/50">
-                                Checkout: <span class="font-bold text-white ml-1">${checkout}</span>
-                            </div>` 
-                        : '<div class="text-transparent text-sm">-</div>'}
-                    </div>
-
-                    <div class="w-full grid grid-cols-2 gap-2 mt-1">
-                        <div class="bg-slate-950/50 px-2 pt-1 pb-2 rounded text-center">
-                            <span class="text-[10px] text-slate-500 uppercase block font-bold tracking-wider">Sets</span>
-                            <span class="text-2xl font-bold text-white leading-none">${sets}</span>
-                        </div>
-                        <div class="bg-slate-950/50 px-2 pt-1 pb-2 rounded text-center">
-                            <span class="text-[10px] text-slate-500 uppercase block font-bold tracking-wider">Legs</span>
-                            <div class="flex justify-center items-center gap-1 mt-1 h-6">${legDots}</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
         function getKeypadHTML() {
-            const bgClass = config.tvMode ? 'bg-slate-800 border-slate-600' : 'bg-slate-900 border-slate-800';
-            const btnBg = config.tvMode ? 'bg-slate-700 hover:bg-slate-600' : 'bg-slate-800 hover:bg-slate-750';
+            const bgClass = 'bg-slate-800 border-slate-600';
+            const btnBg = 'bg-slate-700 hover:bg-slate-600';
             const inputBg = 'bg-slate-950 border-slate-700';
             
             // Tabs for Quick Settings
             const isMatchTab = config.activeQuickTab === 'match';
             const activeTabClass = "text-emerald-400 border-b-2 border-emerald-500 bg-slate-800/50";
-            const inactiveTabClass = "text-slate-500 hover:text-slate-300 hover:bg-slate-800/30";
+            const inactiveTabClass = "text-slate-400 hover:text-white hover:bg-slate-800/30";
 
             const chromaColors = ['#00b140', '#0047bb', '#ff00ff', '#1e1e1e'];
             
+            // UPDATED: Adjusted font sizes in the keypad and throw display below
             return `
-                <div class="flex flex-col md:flex-row gap-4 items-end md:items-stretch h-auto md:h-64">
+                <div class="flex flex-col md:flex-row gap-4 items-end md:items-stretch h-auto md:h-80">
                     <!-- Left: Current Throw -->
                     <div class="w-full md:w-1/4 rounded-xl p-4 flex flex-col justify-between border ${bgClass}">
-                        <div class="text-slate-400 text-xs md:text-sm uppercase tracking-widest font-semibold mb-2">Throw</div>
-                        <div class="text-5xl md:text-6xl font-mono font-bold text-right tracking-widest border-b-2 border-slate-700 pb-2 ${inputBuffer ? 'text-white' : 'text-slate-700'}">
+                        <div class="text-slate-300 text-sm md:text-base uppercase tracking-widest font-bold mb-2">Throw</div>
+                        <!-- Reduced font size from text-8xl to text-7xl -->
+                        <div class="text-5xl md:text-7xl font-mono font-bold text-right tracking-widest border-b-2 border-slate-700 pb-2 ${inputBuffer ? 'text-white' : 'text-slate-500'}">
                             ${inputBuffer || "0"}
                         </div>
                         <div class="flex gap-2 mt-4">
-                            <button onclick="handleUndo()" ${gameState.history.length === 0 ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-2 md:py-3 transition-colors text-slate-300">
-                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <button onclick="handleUndo()" ${gameState.history.length === 0 ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-3 transition-colors text-slate-200 font-bold">
+                                <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                             </button>
-                            <button onclick="clearInput()" ${!inputBuffer ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-2 md:py-3 transition-colors text-red-300">
-                                <i data-lucide="eraser" class="w-4 h-4"></i>
+                            <button onclick="clearInput()" ${!inputBuffer ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-3 transition-colors text-red-300 font-bold">
+                                <i data-lucide="eraser" class="w-5 h-5"></i>
                             </button>
                         </div>
                     </div>
 
                     <!-- Middle: Keypad -->
                     <div class="w-full md:w-1/2 rounded-xl p-2 md:p-4 grid grid-cols-3 gap-2 border shadow-xl ${bgClass}">
+                        <!-- Reduced number buttons from text-5xl to text-4xl -->
                         ${[1,2,3,4,5,6,7,8,9].map(n => 
-                            `<button onclick="handleNumClick('${n}')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">${n}</button>`
+                            `<button onclick="handleNumClick('${n}')" class="${btnBg} text-white text-2xl md:text-4xl font-bold rounded-lg shadow-lg shadow-black/20">${n}</button>`
                         ).join('')}
-                        <button onclick="handleNumClick('0')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">0</button>
-                        <button onclick="handleBackspace()" class="${btnBg} text-amber-500/80 rounded-lg flex items-center justify-center shadow-lg shadow-black/20"><i data-lucide="chevron-left" class="w-8 h-8"></i></button>
-                        <button onclick="handleEnter()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 text-white text-2xl md:text-3xl font-bold rounded-lg flex items-center justify-center shadow-lg shadow-emerald-900/20 col-span-1">ENTER</button>
+                        <button onclick="handleNumClick('0')" class="${btnBg} text-white text-2xl md:text-4xl font-bold rounded-lg shadow-lg shadow-black/20">0</button>
+                        <button onclick="handleBackspace()" class="${btnBg} text-amber-500 rounded-lg flex items-center justify-center shadow-lg shadow-black/20"><i data-lucide="chevron-left" class="w-8 h-8"></i></button>
+                        <!-- Reduced Enter button from text-4xl to text-3xl -->
+                        <button onclick="handleEnter()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 text-white text-xl md:text-3xl font-bold rounded-lg flex items-center justify-center shadow-lg shadow-emerald-900/20 col-span-1">ENTER</button>
                     </div>
 
                     <!-- Right: Quick Settings (Tabbed) -->
                     <div class="w-full md:w-1/4 rounded-xl flex flex-col justify-between border ${bgClass} overflow-hidden relative">
                         <!-- Tabs -->
-                        <div class="flex border-b border-slate-700/50 text-xs font-bold uppercase tracking-wider">
-                            <button onclick="setQuickTab('match')" class="flex-1 py-2 text-center transition-colors ${isMatchTab ? activeTabClass : inactiveTabClass}">Match</button>
-                            <button onclick="setQuickTab('style')" class="flex-1 py-2 text-center transition-colors ${!isMatchTab ? activeTabClass : inactiveTabClass}">Style</button>
+                        <div class="flex items-center border-b border-slate-700/50 text-sm font-bold uppercase tracking-wider bg-slate-900">
+                            <button onclick="setQuickTab('match')" class="flex-1 py-3 text-center transition-colors ${isMatchTab ? activeTabClass : inactiveTabClass}">Match</button>
+                            <button onclick="setQuickTab('style')" class="flex-1 py-3 text-center transition-colors ${!isMatchTab ? activeTabClass : inactiveTabClass}">Style</button>
                         </div>
 
-                        <div class="p-2 flex-1 flex flex-col gap-2 text-xs overflow-y-auto no-scrollbar">
+                        <div class="p-3 flex-1 flex flex-col gap-3 text-xs md:text-sm overflow-y-auto no-scrollbar">
                             ${isMatchTab ? `
                                 <!-- MATCH TAB CONTENT -->
                                 <div>
-                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Start Score</label>
-                                    <select onchange="updateConfig('startingScore', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Start Score</label>
+                                    <select onchange="updateConfig('startingScore', this.value)" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
                                         <option value="301" ${config.startingScore === 301 ? 'selected' : ''}>301</option>
                                         <option value="501" ${config.startingScore === 501 ? 'selected' : ''}>501</option>
                                         <option value="701" ${config.startingScore === 701 ? 'selected' : ''}>701</option>
@@ -693,64 +536,69 @@
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Legs</label>
-                                        <input type="number" min="0" value="${config.legsPerSet}" onchange="updateConfig('legsPerSet', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                        <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Legs</label>
+                                        <input type="number" min="0" value="${config.legsPerSet}" onchange="updateConfig('legsPerSet', this.value)" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
                                     </div>
                                     <div>
-                                        <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Sets</label>
-                                        <input type="number" min="1" value="${config.setsToWin}" onchange="updateConfig('setsToWin', this.value)" class="w-full ${inputBg} rounded p-1 text-white outline-none focus:border-emerald-500 border">
+                                        <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Sets</label>
+                                        <input type="number" min="1" value="${config.setsToWin}" onchange="updateConfig('setsToWin', this.value)" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Starting Player</label>
+                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Starting Player</label>
                                     <div class="flex items-center gap-2">
                                         <label class="flex-1 cursor-pointer">
                                             <input type="radio" name="startPlayer" class="peer sr-only" onchange="setPlayer(1)" ${gameState.currentPlayer === 1 ? 'checked' : ''}>
-                                            <div class="w-full text-center p-1 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P1</div>
+                                            <div class="w-full text-center p-2 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P1</div>
                                         </label>
                                         <label class="flex-1 cursor-pointer">
                                             <input type="radio" name="startPlayer" class="peer sr-only" onchange="setPlayer(2)" ${gameState.currentPlayer === 2 ? 'checked' : ''}>
-                                            <div class="w-full text-center p-1 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P2</div>
+                                            <div class="w-full text-center p-2 rounded bg-slate-950 border border-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white text-slate-400 text-xs font-bold transition-all hover:bg-slate-900">P2</div>
                                         </label>
                                     </div>
                                 </div>
                             ` : `
                                 <!-- STYLE TAB CONTENT -->
                                 <div>
-                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Chroma Key</label>
-                                    <div class="flex gap-1">
+                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Chroma Key</label>
+                                    <div class="flex gap-2">
                                         ${chromaColors.map(c => `
-                                            <button onclick="setChroma('${c}')" class="w-6 h-6 rounded border border-white/20 shadow-sm hover:scale-110 transition-transform" style="background-color: ${c}"></button>
+                                            <button onclick="setChroma('${c}')" class="w-8 h-8 rounded border border-white/20 shadow-sm hover:scale-110 transition-transform" style="background-color: ${c}"></button>
                                         `).join('')}
-                                        <button onclick="setChroma('')" class="w-6 h-6 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white" title="Reset"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                        
+                                        <!-- Custom Color Picker -->
+                                        <div class="relative w-8 h-8 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white overflow-hidden shadow-sm hover:scale-110 transition-transform" title="Custom Color">
+                                            <i data-lucide="palette" class="w-4 h-4"></i>
+                                            <input id="chroma-picker-input" type="color" oninput="setChroma(this.value)" value="${config.chromaColor}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                                        </div>
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-slate-500 font-bold uppercase text-[10px] mb-1">Theme Colors</label>
-                                    <div class="grid grid-cols-3 gap-1">
+                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Theme Colors</label>
+                                    <div class="grid grid-cols-3 gap-2">
                                         <div class="flex flex-col gap-1">
-                                            <span class="text-[8px] text-slate-600 uppercase text-center">Head</span>
-                                            <input type="color" oninput="updateConfig('color-headerBg', this.value)" value="${config.colors.headerBg}" class="h-5 w-full rounded cursor-pointer">
-                                            <input type="color" oninput="updateConfig('color-headerText', this.value)" value="${config.colors.headerText}" class="h-5 w-full rounded cursor-pointer">
+                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Head</span>
+                                            <input type="color" oninput="updateConfig('color-headerBg', this.value)" value="${config.colors.headerBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+                                            <input type="color" oninput="updateConfig('color-headerText', this.value)" value="${config.colors.headerText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
                                         </div>
                                         <div class="flex flex-col gap-1">
-                                            <span class="text-[8px] text-slate-600 uppercase text-center">Payer</span>
-                                            <input type="color" oninput="updateConfig('color-playerBg', this.value)" value="${config.colors.playerBg}" class="h-5 w-full rounded cursor-pointer">
-                                            <input type="color" oninput="updateConfig('color-playerText', this.value)" value="${config.colors.playerText}" class="h-5 w-full rounded cursor-pointer">
+                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Player</span>
+                                            <input type="color" oninput="updateConfig('color-playerBg', this.value)" value="${config.colors.playerBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+                                            <input type="color" oninput="updateConfig('color-playerText', this.value)" value="${config.colors.playerText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
                                         </div>
                                         <div class="flex flex-col gap-1">
-                                            <span class="text-[8px] text-slate-600 uppercase text-center">Score</span>
-                                            <input type="color" oninput="updateConfig('color-scoreBg', this.value)" value="${config.colors.scoreBg}" class="h-5 w-full rounded cursor-pointer">
-                                            <input type="color" oninput="updateConfig('color-scoreText', this.value)" value="${config.colors.scoreText}" class="h-5 w-full rounded cursor-pointer">
+                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Score</span>
+                                            <input type="color" oninput="updateConfig('color-scoreBg', this.value)" value="${config.colors.scoreBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+                                            <input type="color" oninput="updateConfig('color-scoreText', this.value)" value="${config.colors.scoreText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
                                         </div>
                                     </div>
                                 </div>
                             `}
                         </div>
 
-                        <div class="p-2 pt-0 border-t border-slate-800/50 mt-auto">
-                            <button onclick="resetMatch()" class="w-full bg-red-900/30 hover:bg-red-900/50 text-red-300 border border-red-900/50 rounded py-2 font-bold transition-colors flex items-center justify-center gap-2 text-xs">
-                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Reset Match
+                        <div class="p-3 pt-0 border-t border-slate-800/50 mt-auto">
+                            <button onclick="resetMatch()" class="w-full bg-red-900/30 hover:bg-red-900/50 text-white border border-red-900/50 rounded py-3 font-bold transition-colors flex items-center justify-center gap-2 text-sm uppercase tracking-wider">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reset Match
                             </button>
                         </div>
                     </div>
