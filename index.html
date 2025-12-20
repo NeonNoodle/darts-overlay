@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pro Darts Scorer & Overlay</title>
+    <title>Darts Overlay</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -18,11 +18,16 @@
         body { font-family: 'Inter', sans-serif; }
         .font-mono { font-family: 'Roboto Mono', monospace; }
         
+        /* CSS Variable for dynamic indicator color */
+        :root {
+            --indicator-color: 22, 163, 74; /* Default Green RGB */
+        }
+
         /* Custom Animations */
         @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+            0% { box-shadow: 0 0 0 0 rgba(var(--indicator-color), 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(var(--indicator-color), 0); }
+            100% { box-shadow: 0 0 0 0 rgba(var(--indicator-color), 0); }
         }
         .animate-pulse-ring {
             animation: pulse-ring 2s infinite;
@@ -60,12 +65,14 @@
             -webkit-appearance: none;
             border: none;
             padding: 0;
+            background: none;
+            cursor: pointer;
         }
         input[type="color"]::-webkit-color-swatch-wrapper {
             padding: 0;
         }
         input[type="color"]::-webkit-color-swatch {
-            border: none;
+            border: 1px solid rgba(255,255,255,0.2);
             border-radius: 4px;
         }
     </style>
@@ -183,21 +190,22 @@
             tvMode: true,
             activeQuickTab: 'match', // 'match' or 'style'
             chromaColor: '#00b140',
-            matchTitle: "First to 3 sets",
-            footerText: "Sample Tournament 2024 Semi Final",
+            matchTitle: "Click here to type a win condition",
+            footerText: "Click here to type the tournament name",
             colors: {
                 headerBg: '#0f0f0f',
                 headerText: '#ffffff',
                 playerBg: '#e2e2e2',
                 playerText: '#000000',
                 scoreBg: '#d60000',
-                scoreText: '#ffffff'
+                scoreText: '#ffffff',
+                indicator: '#16a34a' // Default green
             }
         };
 
         let gameState = {
-            p1Name: "Player 1",
-            p2Name: "Player 2",
+            p1Name: "Click here to type",
+            p2Name: "The player names",
             p1Score: 501,
             p2Score: 501,
             p1Legs: 0,
@@ -205,12 +213,12 @@
             p1Sets: 0,
             p2Sets: 0,
             currentPlayer: 1, 
-            history: [],
             lastTurnScore: null,
             matchWinner: null,
             bust: false
         };
 
+        let undoStack = [];
         let inputBuffer = "";
 
         // --- DOM ELEMENTS ---
@@ -227,13 +235,10 @@
             alertModal: document.getElementById('alert-modal'),
             alertPanel: document.getElementById('alert-panel'),
             alertMessage: document.getElementById('alert-message'),
-            // Removed deleted input references
         };
 
         // --- INIT ---
         function init() {
-            // Removed initialization of deleted input elements
-            
             // Event Listeners
             document.getElementById('btn-close-settings').onclick = () => toggleSettings(false);
             
@@ -250,7 +255,22 @@
             // Ensure background is set immediately
             setChroma(config.chromaColor);
 
+            // Initialize indicator color variable
+            updateConfig('color-indicator', config.colors.indicator);
+
             render();
+        }
+
+        // --- HELPER ---
+        function hexToRgb(hex) {
+            // Expand shorthand form (e.g. "03F") to full form (e.g. "0033FF")
+            const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+            hex = hex.replace(shorthandRegex, function(m, r, g, b) {
+                return r + r + g + g + b + b;
+            });
+
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '22, 163, 74';
         }
 
         // --- CORE FUNCTIONS ---
@@ -280,6 +300,54 @@
             });
         }
 
+        // New Import/Export Functions
+        function exportColors() {
+            const data = {
+                colors: config.colors,
+                chromaColor: config.chromaColor
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "darts_theme.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function triggerImport() {
+            document.getElementById('import-file').click();
+        }
+
+        function importColors(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.chromaColor) {
+                        setChroma(data.chromaColor);
+                    }
+
+                    if (data.colors) {
+                        Object.keys(data.colors).forEach(key => {
+                            updateConfig('color-' + key, data.colors[key]);
+                        });
+                    }
+                    
+                    render();
+                    toggleAlert(true, "Theme loaded successfully");
+                } catch (err) {
+                    console.error(err);
+                    toggleAlert(true, "Failed to load theme file");
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
         function updateConfig(key, value) {
             if (key === 'startingScore' || key === 'legsPerSet' || key === 'setsToWin') {
                 config[key] = parseInt(value);
@@ -296,9 +364,17 @@
                 if (colorKey === 'scoreBg') updateStyles('.tv-style-score', 'backgroundColor', value);
                 if (colorKey === 'scoreText') updateStyles('.tv-style-score', 'color', value);
                 
+                // New Indicator Logic
+                if (colorKey === 'indicator') {
+                    document.documentElement.style.setProperty('--indicator-color', hexToRgb(value));
+                    updateStyles('.tv-indicator-dot', 'backgroundColor', value);
+                    document.querySelectorAll('.tv-indicator-dot').forEach(el => {
+                        el.style.boxShadow = `0 0 10px ${value}CC`; 
+                    });
+                }
+                
             } else {
                 config[key] = value.trim();
-                // Modal inputs are gone, no sync needed
             }
         }
 
@@ -354,9 +430,22 @@
             config.chromaColor = color;
             els.body.style.backgroundColor = color;
             
+            // Auto-contrast logic for presets to fix visibility issues
+            if (color === '#00b140') { // Green Chroma -> Red Indicator
+                updateConfig('color-indicator', '#dc2626');
+            } else if (color === '#0047bb' || color === '#ff00ff') { // Blue/Magenta -> Green Indicator
+                updateConfig('color-indicator', '#16a34a');
+            }
+
             // Update the picker input value without re-rendering
             const picker = document.getElementById('chroma-picker-input');
             if (picker) picker.value = color;
+
+            // Since we might have changed the indicator color in config, we should re-render or at least update the input
+            const indicatorPicker = document.querySelector('input[oninput*="color-indicator"]');
+            if(indicatorPicker) {
+                indicatorPicker.value = config.colors.indicator;
+            }
         }
 
         function toggleTvMode() {
@@ -390,73 +479,74 @@
             const showSets = config.setsToWin > 1;
             const showLegs = config.legsPerSet > 0;
 
-            // UPDATED: Added targeting classes tv-style-*
             const headerStyle = `background-color: ${config.colors.headerBg}; color: ${config.colors.headerText};`;
             const playerStyle = `background-color: ${config.colors.playerBg}; color: ${config.colors.playerText};`;
             const scoreStyle = `background-color: ${config.colors.scoreBg}; color: ${config.colors.scoreText};`;
+            const indicatorStyle = `background-color: ${config.colors.indicator}; box-shadow: 0 0 10px ${config.colors.indicator}CC;`;
 
-            let checkoutHTML = '';
             const p1Check = getCheckout(gameState.p1Score);
             const p2Check = getCheckout(gameState.p2Score);
-            if ((gameState.currentPlayer === 1 && p1Check) || (gameState.currentPlayer === 2 && p2Check)) {
-                const hint = gameState.currentPlayer === 1 ? p1Check : p2Check;
-                checkoutHTML = `
-                    <div class="bg-black/80 text-white text-center text-lg py-1 font-mono backdrop-blur-sm animate-in fade-in slide-in-from-top-2 font-bold border-t border-white/10">
-                        Checkout: <span class="text-yellow-400">${hint}</span>
-                    </div>
-                `;
-            }
+            const isCheckout = (gameState.currentPlayer === 1 && p1Check) || (gameState.currentPlayer === 2 && p2Check);
+            const hint = isCheckout ? (gameState.currentPlayer === 1 ? p1Check : p2Check) : "";
 
             const p1Active = gameState.currentPlayer === 1 && !gameState.matchWinner ? 
-                `<div class="w-6 h-6 rounded-full bg-green-600 shadow-[0_0_10px_rgba(22,163,74,0.8)] border-2 border-white/50 animate-pulse-ring ml-3"></div>` : '';
+                `<div class="tv-indicator-dot w-6 h-6 rounded-full border-2 border-white/50 animate-pulse-ring ml-3" style="${indicatorStyle}"></div>` : '';
             
             const p2Active = gameState.currentPlayer === 2 && !gameState.matchWinner ? 
-                `<div class="w-6 h-6 rounded-full bg-green-600 shadow-[0_0_10px_rgba(22,163,74,0.8)] border-2 border-white/50 animate-pulse-ring ml-3"></div>` : '';
+                `<div class="tv-indicator-dot w-6 h-6 rounded-full border-2 border-white/50 animate-pulse-ring ml-3" style="${indicatorStyle}"></div>` : '';
 
-            // Grid Template Configuration
             let gridCols = 'grid-cols-[1fr_8rem]'; 
             if (showSets && showLegs) gridCols = 'grid-cols-[1fr_5rem_5rem_8rem]';
             else if (showSets) gridCols = 'grid-cols-[1fr_5rem_8rem]';
             else if (showLegs) gridCols = 'grid-cols-[1fr_5rem_8rem]';
 
             const html = `
-                <div class="flex-none w-full max-w-3xl mx-auto shadow-2xl rounded-xl overflow-hidden border border-black/50 select-none font-sans relative mb-1 transition-all">
-                    <!-- Top Bar -->
-                    <div class="tv-style-header grid ${gridCols} items-center py-2 font-bold shadow-md relative z-10 text-lg uppercase tracking-wider" style="${headerStyle}">
-                        <div class="pl-5 truncate" contenteditable="true" onblur="updateConfig('matchTitle', this.innerText)">${config.matchTitle}</div>
-                        ${showSets ? '<div class="text-center">Sets</div>' : ''}
-                        ${showLegs ? '<div class="text-center">Legs</div>' : ''}
-                        <div></div>
-                    </div>
-
-                    <!-- Player 1 -->
-                    <div class="grid ${gridCols} border-b border-black/10">
-                        <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
-                            <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(1, this.innerText)">${gameState.p1Name}</span>
-                            ${p1Active}
+                <!-- Cropping Guide Wrapper -->
+                <div class="flex-none w-full max-w-3xl mx-auto mb-1 border-2 border-dashed border-white/60 p-2 relative group">
+                    <div class="absolute -top-3 left-4 text-[10px] text-white/50 uppercase font-mono bg-black/50 px-2 opacity-0 group-hover:opacity-100 transition-opacity">Crop Guide</div>
+                    
+                    <!-- Scoreboard Container (Border Removed) -->
+                    <div class="w-full rounded-xl overflow-hidden select-none font-sans relative transition-all">
+                        <!-- Top Bar -->
+                        <div class="tv-style-header grid ${gridCols} items-center py-2 font-bold shadow-md relative z-10 text-lg uppercase tracking-wider" style="${headerStyle}">
+                            <div class="pl-5 truncate" contenteditable="true" onblur="updateConfig('matchTitle', this.innerText)">${config.matchTitle}</div>
+                            ${showSets ? '<div class="text-center">Sets</div>' : ''}
+                            ${showLegs ? '<div class="text-center">Legs</div>' : ''}
+                            <div></div>
                         </div>
-                        ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Sets}</div>` : ''}
-                        ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Legs}</div>` : ''}
-                        <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p1Score}</div>
-                    </div>
 
-                    <!-- Player 2 -->
-                    <div class="grid ${gridCols}">
-                        <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
-                            <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(2, this.innerText)">${gameState.p2Name}</span>
-                            ${p2Active}
+                        <!-- Player 1 -->
+                        <div class="grid ${gridCols} border-b border-black/10">
+                            <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
+                                <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(1, this.innerText)">${gameState.p1Name}</span>
+                                ${p1Active}
+                            </div>
+                            ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Sets}</div>` : ''}
+                            ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p1Legs}</div>` : ''}
+                            <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p1Score}</div>
                         </div>
-                        ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Sets}</div>` : ''}
-                        ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Legs}</div>` : ''}
-                        <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p2Score}</div>
-                    </div>
 
-                    <!-- Footer -->
-                    <div class="tv-style-header px-5 py-2 text-center text-sm font-bold tracking-widest uppercase shadow-inner opacity-90 outline-none" style="${headerStyle}" contenteditable="true" onblur="updateConfig('footerText', this.innerText)">
-                        ${config.footerText}
-                    </div>
+                        <!-- Player 2 -->
+                        <div class="grid ${gridCols}">
+                            <div class="tv-style-player flex items-center justify-between px-5 py-3 relative" style="${playerStyle}">
+                                <span class="font-bold text-3xl truncate leading-tight tracking-tight outline-none" contenteditable="true" onblur="updatePlayerName(2, this.innerText)">${gameState.p2Name}</span>
+                                ${p2Active}
+                            </div>
+                            ${showSets ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Sets}</div>` : ''}
+                            ${showLegs ? `<div class="tv-style-score flex items-center justify-center font-bold text-4xl border-l border-black/20" style="${scoreStyle}">${gameState.p2Legs}</div>` : ''}
+                            <div class="tv-style-score flex items-center justify-center font-bold text-6xl border-l border-black/20 py-2 tracking-tighter" style="${scoreStyle}">${gameState.p2Score}</div>
+                        </div>
 
-                    ${checkoutHTML}
+                        <!-- Footer -->
+                        <div class="tv-style-header px-5 py-2 text-center text-sm font-bold tracking-widest uppercase shadow-inner opacity-90 outline-none transition-all duration-300 ${!isCheckout ? 'rounded-b-xl' : ''}" style="${headerStyle}" contenteditable="true" onblur="updateConfig('footerText', this.innerText)">
+                            ${config.footerText}
+                        </div>
+
+                        <!-- Reserved Checkout Space -->
+                        <div class="h-10 w-full flex items-center justify-center transition-all duration-300 ${isCheckout ? 'bg-slate-900 border-t-2 border-emerald-500/50' : 'bg-transparent border-t-0 border-transparent'}">
+                            ${isCheckout ? `<div class="text-white text-lg font-mono font-bold animate-in fade-in slide-in-from-top-2">Checkout: <span class="text-yellow-400">${hint}</span></div>` : ''}
+                        </div>
+                    </div>
                 </div>
             `;
             els.mainContent.innerHTML += html;
@@ -481,20 +571,18 @@
             const activeTabClass = "text-emerald-400 border-b-2 border-emerald-500 bg-slate-800/50";
             const inactiveTabClass = "text-slate-400 hover:text-white hover:bg-slate-800/30";
 
-            const chromaColors = ['#00b140', '#0047bb', '#ff00ff', '#1e1e1e'];
+            const chromaColors = ['#00b140', '#0047bb', '#ff00ff'];
             
-            // UPDATED: Adjusted font sizes in the keypad and throw display below
             return `
                 <div class="flex flex-col md:flex-row gap-4 items-end md:items-stretch h-auto md:h-80">
-                    <!-- Left: Current Throw -->
-                    <div class="w-full md:w-1/4 rounded-xl p-4 flex flex-col justify-between border ${bgClass}">
+                    <!-- Left: Current Throw (Narrowed to 20%) -->
+                    <div class="w-full md:w-1/5 rounded-xl p-4 flex flex-col justify-between border ${bgClass}">
                         <div class="text-slate-300 text-sm md:text-base uppercase tracking-widest font-bold mb-2">Throw</div>
-                        <!-- Reduced font size from text-8xl to text-7xl -->
-                        <div class="text-5xl md:text-7xl font-mono font-bold text-right tracking-widest border-b-2 border-slate-700 pb-2 ${inputBuffer ? 'text-white' : 'text-slate-500'}">
+                        <div class="text-5xl md:text-6xl font-mono font-bold text-right tracking-widest border-b-2 border-slate-700 pb-2 ${inputBuffer ? 'text-white' : 'text-slate-500'}">
                             ${inputBuffer || "0"}
                         </div>
                         <div class="flex gap-2 mt-4">
-                            <button onclick="handleUndo()" ${gameState.history.length === 0 ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-3 transition-colors text-slate-200 font-bold">
+                            <button onclick="handleUndo()" ${undoStack.length === 0 ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-3 transition-colors text-slate-200 font-bold">
                                 <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                             </button>
                             <button onclick="clearInput()" ${!inputBuffer ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-2 ${btnBg} disabled:opacity-50 rounded-lg py-3 transition-colors text-red-300 font-bold">
@@ -503,27 +591,25 @@
                         </div>
                     </div>
 
-                    <!-- Middle: Keypad -->
-                    <div class="w-full md:w-1/2 rounded-xl p-2 md:p-4 grid grid-cols-3 gap-2 border shadow-xl ${bgClass}">
-                        <!-- Reduced number buttons from text-5xl to text-4xl -->
+                    <!-- Middle: Keypad (Narrowed to 30%) -->
+                    <div class="w-full md:w-[30%] rounded-xl p-2 md:p-3 grid grid-cols-3 gap-2 border shadow-xl ${bgClass}">
                         ${[1,2,3,4,5,6,7,8,9].map(n => 
-                            `<button onclick="handleNumClick('${n}')" class="${btnBg} text-white text-2xl md:text-4xl font-bold rounded-lg shadow-lg shadow-black/20">${n}</button>`
+                            `<button onclick="handleNumClick('${n}')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">${n}</button>`
                         ).join('')}
-                        <button onclick="handleNumClick('0')" class="${btnBg} text-white text-2xl md:text-4xl font-bold rounded-lg shadow-lg shadow-black/20">0</button>
-                        <button onclick="handleBackspace()" class="${btnBg} text-amber-500 rounded-lg flex items-center justify-center shadow-lg shadow-black/20"><i data-lucide="chevron-left" class="w-8 h-8"></i></button>
-                        <!-- Reduced Enter button from text-4xl to text-3xl -->
-                        <button onclick="handleEnter()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 text-white text-xl md:text-3xl font-bold rounded-lg flex items-center justify-center shadow-lg shadow-emerald-900/20 col-span-1">ENTER</button>
+                        <button onclick="handleNumClick('0')" class="${btnBg} text-white text-2xl md:text-3xl font-bold rounded-lg shadow-lg shadow-black/20">0</button>
+                        <button onclick="handleBackspace()" class="${btnBg} text-amber-500 rounded-lg flex items-center justify-center shadow-lg shadow-black/20"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
+                        <button onclick="handleEnter()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-400 text-white text-xl md:text-2xl font-bold rounded-lg flex items-center justify-center shadow-lg shadow-emerald-900/20 col-span-1">ENT</button>
                     </div>
 
-                    <!-- Right: Quick Settings (Tabbed) -->
-                    <div class="w-full md:w-1/4 rounded-xl flex flex-col justify-between border ${bgClass} overflow-hidden relative">
+                    <!-- Right: Quick Settings (Widened to 50%) -->
+                    <div class="w-full md:flex-1 rounded-xl flex flex-col justify-between border ${bgClass} overflow-hidden relative">
                         <!-- Tabs -->
                         <div class="flex items-center border-b border-slate-700/50 text-sm font-bold uppercase tracking-wider bg-slate-900">
                             <button onclick="setQuickTab('match')" class="flex-1 py-3 text-center transition-colors ${isMatchTab ? activeTabClass : inactiveTabClass}">Match</button>
                             <button onclick="setQuickTab('style')" class="flex-1 py-3 text-center transition-colors ${!isMatchTab ? activeTabClass : inactiveTabClass}">Style</button>
                         </div>
 
-                        <div class="p-3 flex-1 flex flex-col gap-3 text-xs md:text-sm overflow-y-auto no-scrollbar">
+                        <div class="p-2 flex-1 flex flex-col gap-1 text-xs md:text-sm overflow-y-auto no-scrollbar">
                             ${isMatchTab ? `
                                 <!-- MATCH TAB CONTENT -->
                                 <div>
@@ -537,11 +623,11 @@
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Legs</label>
-                                        <input type="number" min="0" value="${config.legsPerSet}" onchange="updateConfig('legsPerSet', this.value)" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
+                                        <input type="number" min="0" value="${config.legsPerSet}" onchange="updateConfig('legsPerSet', this.value)" onkeydown="return false" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
                                     </div>
                                     <div>
                                         <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Sets</label>
-                                        <input type="number" min="1" value="${config.setsToWin}" onchange="updateConfig('setsToWin', this.value)" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
+                                        <input type="number" min="1" value="${config.setsToWin}" onchange="updateConfig('setsToWin', this.value)" onkeydown="return false" class="w-full ${inputBg} rounded p-2 text-white font-bold outline-none focus:border-emerald-500 border">
                                     </div>
                                 </div>
                                 <div>
@@ -559,38 +645,88 @@
                                 </div>
                             ` : `
                                 <!-- STYLE TAB CONTENT -->
-                                <div>
-                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Chroma Key</label>
-                                    <div class="flex gap-2">
-                                        ${chromaColors.map(c => `
-                                            <button onclick="setChroma('${c}')" class="w-8 h-8 rounded border border-white/20 shadow-sm hover:scale-110 transition-transform" style="background-color: ${c}"></button>
-                                        `).join('')}
-                                        
-                                        <!-- Custom Color Picker -->
-                                        <div class="relative w-8 h-8 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white overflow-hidden shadow-sm hover:scale-110 transition-transform" title="Custom Color">
-                                            <i data-lucide="palette" class="w-4 h-4"></i>
-                                            <input id="chroma-picker-input" type="color" oninput="setChroma(this.value)" value="${config.chromaColor}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                                <div class="flex flex-col justify-between h-full py-1">
+                                    <!-- Row 1: Chroma & Active Player -->
+                                    <div class="flex gap-1">
+                                        <!-- Chroma Key -->
+                                        <div class="flex-[2] bg-slate-900/40 p-1.5 rounded border border-white/5 flex flex-col justify-between">
+                                            <label class="text-xs font-bold text-slate-300 uppercase mb-0.5 text-center w-full block">Chroma Key</label>
+                                            <div class="flex gap-1 justify-center items-center">
+                                                ${chromaColors.map(c => `
+                                                    <button onclick="setChroma('${c}')" class="w-8 h-8 rounded border border-white/20 shadow-sm hover:scale-110 transition-transform flex-none" style="background-color: ${c}"></button>
+                                                `).join('')}
+                                                <div class="relative w-8 h-8 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white overflow-hidden shadow-sm hover:scale-110 transition-transform flex-none ml-2">
+                                                    <i data-lucide="palette" class="w-4 h-4"></i>
+                                                    <input id="chroma-picker-input" type="color" oninput="setChroma(this.value)" value="${config.chromaColor}" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Active Player -->
+                                        <div class="flex-1 bg-slate-900/40 p-1.5 rounded border border-white/5 flex flex-col items-center justify-between">
+                                            <span class="text-xs font-bold text-slate-300 uppercase mb-1 text-center leading-tight">Active</span>
+                                            <input type="color" oninput="updateConfig('color-indicator', this.value)" value="${config.colors.indicator}" class="w-full h-8 rounded cursor-pointer border border-white/10">
                                         </div>
                                     </div>
-                                </div>
-                                <div>
-                                    <label class="block text-slate-300 font-bold uppercase text-xs mb-1">Theme Colors</label>
-                                    <div class="grid grid-cols-3 gap-2">
-                                        <div class="flex flex-col gap-1">
-                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Head</span>
-                                            <input type="color" oninput="updateConfig('color-headerBg', this.value)" value="${config.colors.headerBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
-                                            <input type="color" oninput="updateConfig('color-headerText', this.value)" value="${config.colors.headerText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+
+                                    <!-- Row 2: Header, Player, Score -->
+                                    <div class="grid grid-cols-3 gap-1 my-1">
+                                        <!-- Header Block -->
+                                        <div class="bg-slate-900/40 p-1.5 rounded border border-white/5 flex flex-col items-center">
+                                            <span class="text-xs font-bold text-slate-300 uppercase mb-1">Header</span>
+                                            <div class="flex gap-1">
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">BG</span>
+                                                    <input type="color" oninput="updateConfig('color-headerBg', this.value)" value="${config.colors.headerBg}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">TXT</span>
+                                                    <input type="color" oninput="updateConfig('color-headerText', this.value)" value="${config.colors.headerText}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div class="flex flex-col gap-1">
-                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Player</span>
-                                            <input type="color" oninput="updateConfig('color-playerBg', this.value)" value="${config.colors.playerBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
-                                            <input type="color" oninput="updateConfig('color-playerText', this.value)" value="${config.colors.playerText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+
+                                        <!-- Player Block -->
+                                        <div class="bg-slate-900/40 p-1.5 rounded border border-white/5 flex flex-col items-center">
+                                            <span class="text-xs font-bold text-slate-300 uppercase mb-1">Player</span>
+                                            <div class="flex gap-1">
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">BG</span>
+                                                    <input type="color" oninput="updateConfig('color-playerBg', this.value)" value="${config.colors.playerBg}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">TXT</span>
+                                                    <input type="color" oninput="updateConfig('color-playerText', this.value)" value="${config.colors.playerText}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div class="flex flex-col gap-1">
-                                            <span class="text-[10px] text-slate-400 uppercase text-center font-bold">Score</span>
-                                            <input type="color" oninput="updateConfig('color-scoreBg', this.value)" value="${config.colors.scoreBg}" class="h-8 w-full rounded cursor-pointer border border-white/10">
-                                            <input type="color" oninput="updateConfig('color-scoreText', this.value)" value="${config.colors.scoreText}" class="h-8 w-full rounded cursor-pointer border border-white/10">
+
+                                        <!-- Score Block -->
+                                        <div class="bg-slate-900/40 p-1.5 rounded border border-white/5 flex flex-col items-center">
+                                            <span class="text-xs font-bold text-slate-300 uppercase mb-1">Score</span>
+                                            <div class="flex gap-1">
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">BG</span>
+                                                    <input type="color" oninput="updateConfig('color-scoreBg', this.value)" value="${config.colors.scoreBg}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                                <div class="flex flex-col items-center gap-0">
+                                                    <span class="text-[9px] text-slate-400 uppercase font-bold">TXT</span>
+                                                    <input type="color" oninput="updateConfig('color-scoreText', this.value)" value="${config.colors.scoreText}" class="w-7 h-7 rounded cursor-pointer">
+                                                </div>
+                                            </div>
                                         </div>
+                                    </div>
+
+                                    <!-- Row 3: Import/Export Buttons -->
+                                    <div class="flex gap-1 mt-auto">
+                                        <button onclick="triggerImport()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] uppercase font-bold py-2 rounded border border-slate-600 flex items-center justify-center gap-1 transition-colors h-9">
+                                            <i data-lucide="upload" class="w-4 h-4"></i> Import
+                                        </button>
+                                        <button onclick="exportColors()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] uppercase font-bold py-2 rounded border border-slate-600 flex items-center justify-center gap-1 transition-colors h-9">
+                                            <i data-lucide="download" class="w-4 h-4"></i> Export
+                                        </button>
+                                        <!-- Hidden Input -->
+                                        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importColors(this)">
                                     </div>
                                 </div>
                             `}
@@ -640,8 +776,9 @@
                 return;
             }
 
-            // Save history
-            const previousState = JSON.parse(JSON.stringify(gameState));
+            // FIX: Save state to separate history stack BEFORE modifying gameState
+            // This prevents the recursion issue where 'history' inside gameState grew exponentially
+            undoStack.push(JSON.parse(JSON.stringify(gameState)));
             
             // Logic
             const isP1 = gameState.currentPlayer === 1;
@@ -686,18 +823,15 @@
                 gameState.currentPlayer = isP1 ? 2 : 1;
             }
 
-            gameState.history.push(previousState);
+            // Removed: gameState.history.push(previousState);
             inputBuffer = "";
             render();
         }
 
         function handleUndo() {
-            if (gameState.history.length === 0) return;
-            const prev = gameState.history.pop();
-            // Restore state but keep history reference correct (since we just popped)
-            const hist = gameState.history; 
-            gameState = prev;
-            gameState.history = hist;
+            // FIX: Pop from separate undoStack
+            if (undoStack.length === 0) return;
+            gameState = undoStack.pop();
             render();
         }
 
@@ -713,11 +847,13 @@
                 p2Score: config.startingScore,
                 p1Legs: 0, p2Legs: 0, p1Sets: 0, p2Sets: 0,
                 currentPlayer: 1,
-                history: [],
+                // FIX: Removed history from reset object
                 lastTurnScore: null,
                 matchWinner: null,
                 bust: false
             };
+            // FIX: Clear separate undoStack
+            undoStack = [];
             inputBuffer = "";
             render();
         }
